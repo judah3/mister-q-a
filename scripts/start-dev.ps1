@@ -8,12 +8,13 @@ $pythonEngineDir = Join-Path $repoRoot "python-engine"
 $electronDir = Join-Path $repoRoot "electron-app"
 $venvPython = Join-Path $pythonEngineDir ".venv\Scripts\python.exe"
 $devPorts = @(5173, 8765)
-$pythonImportCheck = "import numpy, websockets, faster_whisper, langdetect"
+$pythonImportCheck = "import numpy, websockets, faster_whisper, langdetect, openai"
 $pythonPackages = @(
   "numpy==2.2.1",
   "websockets==12.0",
   "faster-whisper==1.1.1",
-  "langdetect==1.0.9"
+  "langdetect==1.0.9",
+  "openai>=1.40.0,<2.0.0"
 )
 
 if (-not (Test-Path $venvPython)) {

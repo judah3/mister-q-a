@@ -5,6 +5,7 @@ export interface ElectronBridge {
   startCapture: (input: { deviceId: string }) => Promise<void>;
   stopCapture: () => Promise<void>;
   setAlwaysOnTop: (enabled: boolean) => Promise<void>;
+  setAnswersOnlyMode: (enabled: boolean) => Promise<void>;
   startBackends: () => Promise<void>;
   stopBackends: () => Promise<void>;
   updateEngineSettings: (settings: AppSettings) => Promise<void>;

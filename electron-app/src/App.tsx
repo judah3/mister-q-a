@@ -12,6 +12,7 @@ const defaultSettings: AppSettings = {
   whisperModel: "medium",
   computeMode: "cuda",
   transcriptionPreset: "custom",
+  questionTriggerMode: "automatic",
   enableNlp: true,
   enableRawWhisper: false,
   enableVad: true,
@@ -31,9 +32,10 @@ export function App() {
   const [isTogglingCapture, setIsTogglingCapture] = useState(false);
   const [uiActiveAudio, setUiActiveAudio] = useState(false);
   const [liveCaptionMode, setLiveCaptionMode] = useState(false);
+  const [answersOnlyMode, setAnswersOnlyMode] = useState(false);
   const idleHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { state, clear } = useEngineSocket(settings, { liveCaptionMode });
+  const { state, clear, triggerManualQuestion } = useEngineSocket(settings, { liveCaptionMode });
 
   useEffect(() => {
     persistSettings(settings);
@@ -142,6 +144,46 @@ export function App() {
     };
   }, [listening]);
 
+  useEffect(() => {
+    if (!window.suggestAi?.setAnswersOnlyMode) {
+      return;
+    }
+    void window.suggestAi.setAnswersOnlyMode(answersOnlyMode);
+    return () => {
+      void window.suggestAi.setAnswersOnlyMode(false);
+    };
+  }, [answersOnlyMode]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (settings.questionTriggerMode !== "manual") {
+        return;
+      }
+      if (event.key !== " " && event.code !== "Space") {
+        return;
+      }
+      const target = event.target;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        (target instanceof HTMLElement && target.isContentEditable)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      if (!listening || isBooting || isTogglingCapture) {
+        return;
+      }
+      triggerManualQuestion();
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isBooting, isTogglingCapture, listening, settings.questionTriggerMode, triggerManualQuestion]);
+
   const controlsBusy = isBooting || isTogglingCapture;
   const busyLabel = isBooting
     ? "Starting services..."
@@ -166,6 +208,8 @@ export function App() {
   const transcriptionPanelSubtitle = `${transcriptLines.length} ${transcriptLines.length === 1 ? "line" : "lines"}`;
   const aiStatus = formatAiStatus(settings.aiProvider, settings.aiModel, state.questionStatus, state.latestQuestionError);
   const transcriptionStatus = formatTranscriptionModelStatus(state.transcriptionModelStatus);
+  const questionModeStatus =
+    settings.questionTriggerMode === "manual" ? "Question mode: manual (press Space)" : "Question mode: automatic";
   const statusDetail =
     audioError ||
     state.lastError ||
@@ -174,8 +218,27 @@ export function App() {
       : isTogglingCapture
         ? (listening ? "Stopping capture..." : "Starting capture...")
       : "") ||
-    `${state.runtimeDevice ? `Mode: ${state.runtimeDevice}/${state.runtimeComputeType || "auto"} | ` : ""}Transcriber: ${transcriptionStatus} | ${aiStatus} | Latency: ${state.latencyMs}ms | RMS: ${(state.rms ?? 0).toFixed(4)}`;
+    `${questionModeStatus} | ${state.runtimeDevice ? `Mode: ${state.runtimeDevice}/${state.runtimeComputeType || "auto"} | ` : ""}Transcriber: ${transcriptionStatus} | ${aiStatus} | Latency: ${state.latencyMs}ms | RMS: ${(state.rms ?? 0).toFixed(4)}`;
   const hasError = Boolean(audioError || state.lastError);
+  const modeToggleButton = (
+    <button
+      className={answersOnlyMode ? "mode-toggle-btn show-all-trigger" : "mode-toggle-btn answers-only-trigger"}
+      onClick={() => setAnswersOnlyMode((prev) => !prev)}
+      aria-label={answersOnlyMode ? "Show all panels" : "Show answers panel only"}
+      title={answersOnlyMode ? "Show all panels" : "Focus on Answers panel only"}
+    >
+      {answersOnlyMode ? (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="4" y="5" width="16" height="14" rx="2" />
+          <path d="M8 10h8M8 14h5" />
+        </svg>
+      )}
+    </button>
+  );
 
   const handleToggleListening = async () => {
     if (controlsBusy) {
@@ -197,28 +260,41 @@ export function App() {
   };
 
   return (
-    <main className="app-shell">
-      <Toolbar
-        devices={devices}
-        selectedDevice={deviceId}
-        sourceLanguage={settings.sourceLanguage}
-        listening={listening}
-        busy={controlsBusy}
-        busyLabel={busyLabel}
-        liveCaptionMode={liveCaptionMode}
-        onDeviceChange={setDeviceId}
-        onSourceChange={(sourceLanguage) => setSettings((prev) => ({ ...prev, sourceLanguage }))}
-        onToggleLiveCaptionMode={() => setLiveCaptionMode((prev) => !prev)}
-        onToggleListening={() => void handleToggleListening()}
-        onOpenSettings={() => setSettingsOpen(true)}
-        onClear={clear}
-      />
-      <div className="grid">
+    <main className={answersOnlyMode ? "app-shell answers-only-shell" : "app-shell"}>
+      {!answersOnlyMode ? (
+        <Toolbar
+          devices={devices}
+          selectedDevice={deviceId}
+          sourceLanguage={settings.sourceLanguage}
+          listening={listening}
+          busy={controlsBusy}
+          busyLabel={busyLabel}
+          liveCaptionMode={liveCaptionMode}
+          questionTriggerMode={settings.questionTriggerMode}
+          onDeviceChange={setDeviceId}
+          onSourceChange={(sourceLanguage) => setSettings((prev) => ({ ...prev, sourceLanguage }))}
+          onToggleLiveCaptionMode={() => setLiveCaptionMode((prev) => !prev)}
+          onToggleQuestionTriggerMode={() =>
+            setSettings((prev) => ({
+              ...prev,
+              questionTriggerMode: prev.questionTriggerMode === "manual" ? "automatic" : "manual"
+            }))
+          }
+          onToggleListening={() => void handleToggleListening()}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onClear={clear}
+        />
+      ) : null}
+      <div className={answersOnlyMode ? "grid answers-only" : "grid"}>
         <LivePanel
+          panelClassName="answers-panel"
+          headerLeftControl={modeToggleButton}
           title="Answers to Questions"
           subtitle={answerPanelSubtitle}
           statusPill={answerPanelStatus}
           animateNewCards
+          alwaysAutoScroll
+          newestOnTop
           lines={state.answerLines}
           partial={answerPanelPartial}
           partialLoadingLabel={answerPanelPartialLabel}
@@ -229,22 +305,46 @@ export function App() {
           retainedFinalText=""
           retainedFinalFading={false}
         />
-        <LivePanel
-          title="Live Transcription"
-          subtitle={transcriptionPanelSubtitle}
-          statusPill={transcriptionPanelStatus}
-          lines={transcriptLines}
+        {!answersOnlyMode ? (
+          <LivePanel
+            panelClassName="transcription-panel"
+            title="Live Transcription"
+            subtitle={transcriptionPanelSubtitle}
+            statusPill={transcriptionPanelStatus}
+            alwaysAutoScroll
+            newestOnTop
+            lines={transcriptLines}
           partial={state.partialText}
           partialIsQuestion={state.partialIsQuestion}
-          partialLoadingLabel={transcriptionPartialLabel}
-          captionMode={liveCaptionMode}
-          speechActive={activeAudio}
-          currentFinalText={currentTranscriptFinal}
-          currentFinalIsQuestion={currentTranscriptFinalIsQuestion}
-          retainedFinalText={retainedTranscriptFinal.text}
-          retainedFinalFading={retainedTranscriptFinal.fading}
-        />
+            partialLoadingLabel={transcriptionPartialLabel}
+            captionMode={liveCaptionMode}
+            speechActive={activeAudio}
+            currentFinalText={currentTranscriptFinal}
+            currentFinalIsQuestion={currentTranscriptFinalIsQuestion}
+            retainedFinalText={retainedTranscriptFinal.text}
+            retainedFinalFading={retainedTranscriptFinal.fading}
+          />
+        ) : null}
       </div>
+
+      {answersOnlyMode ? (
+        <button
+          className={`answers-only-listen-btn ${listening ? "stop" : "start"}`}
+          onClick={() => void handleToggleListening()}
+          disabled={controlsBusy}
+          aria-label={listening ? "Stop listening" : "Start listening"}
+          title={listening ? "Stop listening" : "Start listening"}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 4a4 4 0 0 1 4 4v4a4 4 0 1 1-8 0V8a4 4 0 0 1 4-4Z" />
+            <path d="M5 11v1a7 7 0 0 0 14 0v-1" />
+            <path d="M12 19v3" />
+            <path d="M8 22h8" />
+            {listening ? <path d="M5 5l14 14" /> : null}
+          </svg>
+          {controlsBusy ? (listening ? "Stopping..." : "Starting...") : listening ? "Stop Listening" : "Start Listening"}
+        </button>
+      ) : null}
 
       {isBooting ? (
         <section className="startup-info">
@@ -357,11 +457,16 @@ function loadPersistedSettings(): AppSettings {
       parsed.aiProvider === "ollama" || parsed.aiProvider === "ollama_cloud" || parsed.aiProvider === "openai"
         ? parsed.aiProvider
         : defaultSettings.aiProvider;
+    const questionTriggerMode =
+      parsed.questionTriggerMode === "manual" || parsed.questionTriggerMode === "automatic"
+        ? parsed.questionTriggerMode
+        : defaultSettings.questionTriggerMode;
     return {
       sourceLanguage: typeof parsed.sourceLanguage === "string" && parsed.sourceLanguage ? parsed.sourceLanguage : defaultSettings.sourceLanguage,
       whisperModel: typeof parsed.whisperModel === "string" && parsed.whisperModel ? parsed.whisperModel : defaultSettings.whisperModel,
       computeMode,
       transcriptionPreset,
+      questionTriggerMode,
       enableNlp: typeof parsed.enableNlp === "boolean" ? parsed.enableNlp : defaultSettings.enableNlp,
       enableRawWhisper:
         typeof parsed.enableRawWhisper === "boolean" ? parsed.enableRawWhisper : defaultSettings.enableRawWhisper,

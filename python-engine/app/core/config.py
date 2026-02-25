@@ -13,6 +13,9 @@ class RuntimeConfig:
     enable_nlp: bool = True
     enable_raw_whisper: bool = False
     enable_vad: bool = True
+    question_trigger_mode: str = "automatic"
+    ai_provider: str = "ollama"
+    ai_model: str = "llama3.1:8b"
 
 
 class ConfigStore:

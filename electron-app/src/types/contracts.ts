@@ -1,12 +1,14 @@
 export type ComputeMode = "cpu" | "cuda";
 export type TranscriptionPreset = "ultra_fast" | "balanced" | "high_accuracy" | "custom";
 export type AiProvider = "ollama" | "ollama_cloud" | "openai";
+export type QuestionTriggerMode = "automatic" | "manual";
 
 export interface AppSettings {
   sourceLanguage: string;
   whisperModel: string;
   computeMode: ComputeMode;
   transcriptionPreset: TranscriptionPreset;
+  questionTriggerMode: QuestionTriggerMode;
   enableNlp: boolean;
   enableRawWhisper: boolean;
   enableVad: boolean;

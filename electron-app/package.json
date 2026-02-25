@@ -2,7 +2,7 @@
   "name": "suggest-ai-electron",
   "version": "1.0.0",
   "private": true,
-  "description": "Suggest AI desktop app",
+  "description": "Mister QandA desktop app",
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "concurrently --kill-others-on-fail \"npm:dev:renderer\" \"npm:dev:electron\"",
@@ -37,7 +37,7 @@
   },
   "build": {
     "appId": "com.suggest.ai",
-    "productName": "Suggest AI",
+    "productName": "Mister QandA",
     "asar": true,
     "directories": {
       "output": "release"
@@ -65,7 +65,7 @@
       "target": [
         "nsis"
       ],
-      "artifactName": "Suggest-AI-Setup-${version}.${ext}",
+      "artifactName": "Mister-QandA-Setup-${version}.${ext}",
       "icon": "build-assets/juda_logo_256.png",
       "signAndEditExecutable": false
     },

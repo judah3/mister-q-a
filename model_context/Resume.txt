@@ -1,0 +1,58 @@
+Jude Christian Agagad
+Full Stack Developer
+Years of Experience: 5+ years
+
+
+Professional Summary:
+Accomplished Full Stack Developer with a strong record of optimizing critical applications for reliability and performance. Expertise in scalable database design, efficient backend development, and seamless integration of machine learning for accurate results. Skilled in cross-functional collaboration to align strategies with client requirements, enhancing project outcomes. Proficient in crafting AI features for improved user experiences.
+Built and deployed Robotic Process Automation (RPA) solutions with Python to automate client-based requirements and operational workflows.
+Architected and implemented end-to-end full-stack solutions using Django, PostgreSQL, and React for AI-powered call center platforms serving internal and external stakeholders.
+Built real-time transcription and agent-assist systems integrating AI speech-to-text and language models, improving agent response efficiency and workflow automation.
+Designed relational database schemas and optimized complex PostgreSQL queries to handle high-volume call records and analytics.
+Led feature development from requirement analysis to deployment, ensuring production stability, scalability, and maintainability.
+Developed real-time data pipelines using WebSockets to stream transcription results and AI-generated suggestions to the frontend.
+Designed and implemented interactive dashboards for live call monitoring, reporting, and performance tracking.
+
+Work Experience:
+Teleserve Asia, Legazpi City
+-Built and deployed Robotic Process Automation (RPA) solutions with Python to automate client based
+requirements and operational workflows.
+-Architected and implemented end-to-end full-stack solutions using Django, PostgreSQL, and React for
+AI-powered call center platforms serving internal and external stakeholders.
+-Built real-time transcription and agent-assist systems integrating AI speech-to-text and language
+models, improving agent response efficiency and workflow automation.
+-Designed relational database schemas and optimized complex PostgreSQL queries to handle highvolume
+call records and analytics.
+-Led feature development from requirement analysis to deployment, ensuring production stability,
+scalability, and maintainability.
+-Developed real-time data pipelines using WebSockets to stream transcription results and AIgenerated
+suggestions to the frontend.
+-Designed and implemented interactive dashboards for live call monitoring, reporting, and performance
+tracking.
+
+TMJP BPO Services | Aug 2020 - Apr 2022
+Applied automated tests, speeding up testing and making the software more reliable.
+Created and maintained custom software solutions as per client needs
+Improved code quality and team performance through thorough code reviews for project commits.
+Collaborated closely with cross-functional teams to ensure the seamless deployment of software,
+fostering a collaborative environment and expediting project timelines.
+Integrated AWS services into projects, amplifying operational efficiency, scalability, and
+overall performance.
+
+Boom.Camp, Legazpi City | May 2019 - Sep 2019
+Created and maintained a design system for consistent UI/UX across multiple projects.
+Contributed to client-side development including server-side scripting.
+Used various design tools to create user-friendly web designs.
+Developed multiple front-end projects using different frameworks.
+Participated in sprint planning and code reviews in an agile environment.
+
+
+Education:
+Bachelor of Science in Information Technology
+Forbes College, Legazpi City | Jun 2015 - Apr 2019
+
+Skills
+Frontend: React, Redux, JavaScript (ES6+), HTML5 & CSS3, Responsive UI Development
+Backend: Python, Django, Django REST Framework, PHP, Node.js, REST API Development
+Database: PostgreSQL, MongoDB, MySQL
+Tools & Environment: Git, Linux / WSL, Postman, AWS Technologies, CI/CD

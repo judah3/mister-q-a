@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Menu } from "electron";
+import { app, BrowserWindow, ipcMain, Menu, screen, type Rectangle } from "electron";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { AudioServiceProcess } from "./process/audioService";
@@ -11,6 +11,9 @@ let backendsRunning = false;
 let backendStartPromise: Promise<void> | null = null;
 let backendStopPromise: Promise<void> | null = null;
 let backendLeaseCount = 0;
+let restoredWindowWidth: number | null = null;
+let restoredMinimumSize: [number, number] | null = null;
+let restoredWindowBounds: Rectangle | null = null;
 
 function loadEnvFiles(): void {
   const repoRoot = resolveRepoRoot();
@@ -94,7 +97,7 @@ function resolveAppIconPath(): string {
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 1600,
+    width: 980,
     height: 980,
     icon: resolveAppIconPath(),
     autoHideMenuBar: true,
@@ -261,6 +264,78 @@ app.whenReady().then(() => {
       mainWindow.show();
       mainWindow.focus();
     }
+  });
+
+  ipcMain.handle("window:setAnswersOnlyMode", async (_event, args: { enabled: boolean }) => {
+    if (!mainWindow) {
+      return;
+    }
+    const enabled = Boolean(args?.enabled);
+    const currentBounds = mainWindow.getBounds();
+    const display = screen.getDisplayMatching(currentBounds);
+    const maxAllowedWidth = Math.max(360, display.workAreaSize.width - 80);
+    const answersOnlyWidth = Math.min(430, maxAllowedWidth);
+    const minimumWidth = Math.min(320, answersOnlyWidth);
+
+    if (enabled) {
+      if (restoredWindowWidth === null) {
+        restoredWindowWidth = currentBounds.width;
+      }
+      if (restoredWindowBounds === null) {
+        restoredWindowBounds = { ...currentBounds };
+      }
+      if (restoredMinimumSize === null) {
+        const [minWidth = 0, minHeight = 0] = mainWindow.getMinimumSize();
+        restoredMinimumSize = [minWidth, minHeight];
+      }
+      const [, priorMinHeight] = restoredMinimumSize;
+      mainWindow.setMinimumSize(minimumWidth, priorMinHeight);
+      const dockedRightX = display.workArea.x + display.workArea.width - answersOnlyWidth;
+      mainWindow.setBounds({
+        x: dockedRightX,
+        y: display.workArea.y,
+        width: answersOnlyWidth,
+        height: display.workArea.height
+      });
+      return;
+    }
+
+    const targetWidth = Math.max(restoredWindowWidth ?? 1600, 980);
+    restoredWindowWidth = null;
+    if (restoredMinimumSize) {
+      mainWindow.setMinimumSize(restoredMinimumSize[0], restoredMinimumSize[1]);
+      restoredMinimumSize = null;
+    }
+
+    const fallbackWidth = Math.min(targetWidth, display.workAreaSize.width);
+    const fallbackHeight = Math.min(currentBounds.height, display.workAreaSize.height);
+    const fallbackX = Math.min(
+      Math.max(currentBounds.x, display.workArea.x),
+      display.workArea.x + display.workArea.width - fallbackWidth
+    );
+    const fallbackY = Math.min(
+      Math.max(currentBounds.y, display.workArea.y),
+      display.workArea.y + display.workArea.height - fallbackHeight
+    );
+
+    if (restoredWindowBounds) {
+      const restoreDisplay = screen.getDisplayMatching(restoredWindowBounds);
+      const clampedWidth = Math.min(restoredWindowBounds.width, restoreDisplay.workAreaSize.width);
+      const clampedHeight = Math.min(restoredWindowBounds.height, restoreDisplay.workAreaSize.height);
+      const clampedX = Math.min(
+        Math.max(restoredWindowBounds.x, restoreDisplay.workArea.x),
+        restoreDisplay.workArea.x + restoreDisplay.workArea.width - clampedWidth
+      );
+      const clampedY = Math.min(
+        Math.max(restoredWindowBounds.y, restoreDisplay.workArea.y),
+        restoreDisplay.workArea.y + restoreDisplay.workArea.height - clampedHeight
+      );
+      mainWindow.setBounds({ x: clampedX, y: clampedY, width: clampedWidth, height: clampedHeight });
+      restoredWindowBounds = null;
+      return;
+    }
+
+    mainWindow.setBounds({ ...currentBounds, x: fallbackX, y: fallbackY, width: fallbackWidth, height: fallbackHeight });
   });
 
   app.on("activate", () => {

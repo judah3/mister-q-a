@@ -163,6 +163,12 @@ export function useEngineSocket(settings: AppSettings, options?: { liveCaptionMo
         if (wsRef.current?.readyState === WebSocket.OPEN) {
           wsRef.current.send(JSON.stringify({ type: "clear" }));
         }
+      },
+      triggerManualQuestion: () => {
+        if (wsRef.current?.readyState !== WebSocket.OPEN) {
+          return;
+        }
+        wsRef.current.send(JSON.stringify({ type: "question_manual_trigger" }));
       }
     }),
     []

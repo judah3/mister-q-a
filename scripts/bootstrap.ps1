@@ -49,12 +49,13 @@ Require-Command -Name dotnet -Hint "Install .NET SDK 8.0+."
 $pythonLauncher = Resolve-PythonLauncher -Preferred $Python
 $pythonBin = [string]$pythonLauncher.Bin
 $pythonArgs = [string[]]$pythonLauncher.Args
-$pythonImportCheck = "import numpy, websockets, faster_whisper, langdetect"
+$pythonImportCheck = "import numpy, websockets, faster_whisper, langdetect, openai"
 $pythonPackages = @(
   "numpy==2.2.1",
   "websockets==12.0",
   "faster-whisper==1.1.1",
-  "langdetect==1.0.9"
+  "langdetect==1.0.9",
+  "openai>=1.40.0,<2.0.0"
 )
 
 Write-Host "[1/3] Installing Electron dependencies..."
