@@ -7,15 +7,18 @@ The app captures system output audio (WASAPI loopback), streams it to a local Py
 ## Features
 
 - Local-first transcription pipeline (no cloud service required for core flow)
-- Real-time partial and finalized transcript updates
+- Real-time partial and finalized transcript updates with confidence/phase tracking (`interim`, `refined`)
 - Two live panels: `Answers to Questions` and `Live Transcription`
-- Automatic question detection plus manual trigger mode (Space key)
+- Automatic question detection plus manual trigger mode (press `Space`)
 - AI answer generation with provider/model selection (`ollama`, `ollama_cloud`, `openai`)
 - `Focus Answer only` mode with narrow right-docked window layout
+- Optional `Live Caption` mode (single-line rolling transcript view)
 - Output-device audio capture on Windows
 - Configurable source language, Whisper model, compute mode, and VAD
-- Optional raw Whisper stream view for debugging
-- Auto-scroll inside each panel with newest-first updates
+- Optional raw Whisper stream view for debugging (`Enable raw stream`)
+- Auto-scroll in each panel with newest-first updates
+- Automatic always-on-top while listening
+- Built-in backend lifecycle management (start/stop Python + audio service from UI)
 
 ## Use Cases
 
@@ -31,6 +34,49 @@ The app captures system output audio (WASAPI loopback), streams it to a local Py
   - Review generated answers and transcript quality.
 - Research/user calls:
   - Capture question-heavy sessions for quick follow-up response drafting.
+
+## Portfolio Project Snapshot
+
+### Elevator Pitch
+
+Mister QandA is a Windows desktop interview copilot that captures system audio in real time, transcribes speech locally, detects likely questions, and generates concise answer suggestions in a low-latency Electron interface.
+
+### Problem Solved
+
+- Interview and meeting conversations move faster than manual note-taking.
+- Switching between call windows and external AI tools increases response delay.
+- Cloud-only solutions can introduce privacy concerns and network dependency.
+
+### My Contribution
+
+- Designed and implemented a multi-process desktop architecture (Electron + Python + C#).
+- Built real-time WebSocket event pipelines for audio ingestion, transcription, and UI updates.
+- Implemented question detection and answer generation flow with provider/model switching.
+- Developed an interview-focused UX with answer-first layout, live transcription, and focus mode.
+- Added runtime controls for language/model/compute settings and resilient backend lifecycle handling.
+
+### Technical Highlights
+
+- Local-first transcription using `faster-whisper` for responsive partial/final text updates.
+- WASAPI loopback capture service in C# (`NAudio`) for output-device audio capture.
+- Typed websocket contracts and reducer-based UI state handling in React + TypeScript.
+- Duplicate suppression, buffering, and reconnect logic to improve stream stability.
+- Packaged Windows installer with bundled runtime dependencies via `electron-builder`.
+
+### Engineering Challenges and Solutions
+
+- Low-latency streaming:
+  - Batched high-frequency events with urgent-event fast paths to keep UI responsive.
+- Noisy speech and partial fragments:
+  - Added stabilization/finalization logic and optional raw-stream diagnostics.
+- Reliability across long sessions:
+  - Implemented reconnect strategy, queue backpressure controls, and timeout fallbacks.
+- Interview usability:
+  - Built `Focus Answer only` mode with window docking and always-on-top behavior while listening.
+
+### Portfolio Tags
+
+`Electron` `React` `TypeScript` `Python` `C#` `WebSocket` `faster-whisper` `NAudio` `Desktop App` `Real-time AI` `Interview Copilot`
 
 ## Tech Stack
 
@@ -118,7 +164,7 @@ electron-app/release/Mister-QandA-Setup-<version>.exe
 3. The engine emits live partial and finalized transcript lines.
 4. Realtime NLP identifies likely interviewer questions.
 5. The question is rewritten into a clean prompt (noise/stutter reduced).
-6. AI provider (`ollama`/`openai`) returns a concise suggested response.
+6. AI provider (`ollama`/`ollama_cloud`/`openai`) returns a concise suggested response.
 7. The `Answers to Questions` panel highlights the newest answer and keeps live updates at the top.
 8. User can switch to `Focus Answer only` for a narrow, right-docked view during active interviews.
 
@@ -228,6 +274,7 @@ suggest_ai/
 The app supports AI answers for detected questions with a provider switch:
 
 - `ollama` (default) for local inference
+- `ollama_cloud` for hosted Ollama Cloud inference
 - `openai` when API access is available
 
 Provider/model are controlled in the in-app settings modal.
